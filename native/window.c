@@ -7,6 +7,8 @@ typedef struct WindowState {
     SDL_MetalView view;
     unsigned refs;
     int pending;
+    float pointer_x, pointer_y;
+    bool pressed, tapped;
 } WindowState;
 
 const char *hl_window_error(void) {
@@ -72,10 +74,13 @@ bool hl_window_resize(HlWindow handle, int32_t width, int32_t height) {
 int32_t hl_window_poll(HlWindow handle) {
     WindowState *state = handle;
     SDL_Event event;
+    if (state->tapped) { state->tapped = false; return 4; }
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_EVENT_QUIT) return 3;
         int kind;
         switch (event.type) {
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            case SDL_EVENT_MOUSE_BUTTON_UP: kind = 4; break;
             case SDL_EVENT_WINDOW_EXPOSED: kind = 1; break;
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: kind = 2; break;
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED: kind = 3; break;
@@ -84,6 +89,22 @@ int32_t hl_window_poll(HlWindow handle) {
         SDL_Window *window = SDL_GetWindowFromEvent(&event);
         if (!window) continue;
         WindowState *owner = SDL_GetPointerProperty(SDL_GetWindowProperties(window), "hilen.window", NULL);
+        if (owner && kind == 4) {
+            if (event.button.button != SDL_BUTTON_LEFT) continue;
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+                owner->pointer_x = event.button.x;
+                owner->pointer_y = event.button.y;
+                owner->pressed = true;
+            } else if (owner->pressed) {
+                owner->pressed = false;
+                float dx = event.button.x - owner->pointer_x;
+                float dy = event.button.y - owner->pointer_y;
+                if (dx * dx + dy * dy > 64) continue;
+                if (owner == state) return 4;
+                owner->tapped = true;
+            }
+            continue;
+        }
         if (owner && owner->pending < kind) owner->pending = kind;
     }
     int kind = state->pending;
@@ -109,3 +130,17 @@ FRAMEWORK(Metal);
 FRAMEWORK(QuartzCore);
 FRAMEWORK(CoreHaptics);
 #endif
+
+int32_t hl_window_dimension(HlWindow handle, int32_t axis) {
+    WindowState *state = handle;
+    int w, h;
+    bool ok = axis < 2 ? SDL_GetWindowSize(state->window, &w, &h)
+                       : SDL_GetWindowSizeInPixels(state->window, &w, &h);
+    if (!ok) return -1;
+    return axis % 2 ? h : w;
+}
+
+double hl_window_pointer(HlWindow handle, int32_t axis) {
+    WindowState *state = handle;
+    return axis ? state->pointer_y : state->pointer_x;
+}

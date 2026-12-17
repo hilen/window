@@ -5,6 +5,8 @@ import C "hilen_window" <hilen_window.h> {
     hl_window_retain WindowHandle
     hl_window_drop WindowHandle
     hl_window_poll WindowHandle -> I32
+    hl_window_dimension(handle: WindowHandle, axis: I32) -> I32
+    hl_window_pointer(handle: WindowHandle, axis: I32) -> F64
     hl_window_resize(handle: WindowHandle, width: I32, height: I32) -> Bool
 }
 
@@ -12,6 +14,7 @@ Event {
     Idle
     Redraw
     Resized
+    Tap
     Close
 }
 
@@ -26,11 +29,19 @@ Window {
     clone { hl_window_retain(handle) }
     drop { hl_window_drop(handle) }
 
+    tap_x = hl_window_pointer(handle, 0)
+    tap_y = hl_window_pointer(handle, 1)
+    width = hl_window_dimension(handle, 0)
+    height = hl_window_dimension(handle, 1)
+    pixel_width = hl_window_dimension(handle, 2)
+    pixel_height = hl_window_dimension(handle, 3)
+
     poll -> Event {
         kind = hl_window_poll(handle)
         if kind == 1 { return Redraw }
         if kind == 2 { return Resized }
         if kind == 3 { return Close }
+        if kind == 4 { return Tap }
         Idle
     }
 

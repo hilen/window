@@ -10,6 +10,8 @@ void hl_window_retain(HlWindow handle);
 void hl_window_drop(HlWindow handle);
 int32_t hl_window_poll(HlWindow handle);
 bool hl_window_resize(HlWindow handle, int32_t width, int32_t height);
+int32_t hl_window_dimension(HlWindow handle, int32_t axis);
+double hl_window_pointer(HlWindow handle, int32_t axis);
 bool hl_window_pixels(HlWindow handle, int *width, int *height);
 void *hl_window_metal_layer(HlWindow handle);
 #endif
