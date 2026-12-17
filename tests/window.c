@@ -20,6 +20,24 @@ int main(void) {
     assert(hl_window_poll(second) == 2);
     int w, h;
     assert(hl_window_pixels(second, &w, &h) && w == 640 && h == 360);
+    SDL_Event key = {.type = SDL_EVENT_KEY_DOWN};
+    SDL_Window **pair = SDL_GetWindows(NULL);
+    for (int i = 0; pair[i]; i++) {
+        if (SDL_strcmp(SDL_GetWindowTitle(pair[i]), "two") == 0) key.key.windowID = SDL_GetWindowID(pair[i]);
+    }
+    SDL_free(pair);
+    key.key.scancode = SDL_SCANCODE_LCTRL;
+    assert(SDL_PushEvent(&key));
+    key.key.repeat = true;
+    assert(SDL_PushEvent(&key));
+    key.key.repeat = false;
+    key.type = SDL_EVENT_KEY_UP;
+    assert(SDL_PushEvent(&key));
+    assert(hl_window_poll(first) == 0);
+    assert(hl_window_poll(second) == 5 && !hl_window_control_released(second));
+    assert(SDL_strcmp(hl_window_key(second), "Left Ctrl") == 0);
+    assert(hl_window_poll(second) == 6 && hl_window_control_released(second));
+    assert(hl_window_poll(second) == 0 && !hl_window_control_released(second));
     hl_window_drop(second);
     SDL_Window **windows = SDL_GetWindows(NULL);
     assert(windows && windows[0]);

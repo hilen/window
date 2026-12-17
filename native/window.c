@@ -1,12 +1,23 @@
 #include "hilen_window.h"
-#include <SDL3/SDL.h>
+#include "keyboard.h"
 #include <stdlib.h>
+
+typedef struct KeyEvent {
+    SDL_Scancode code;
+    int kind;
+    bool advance;
+    struct KeyEvent *next;
+} KeyEvent;
 
 typedef struct WindowState {
     SDL_Window *window;
     SDL_MetalView view;
     unsigned refs;
     int pending;
+    SDL_Scancode key;
+    unsigned controls;
+    KeyEvent *head, *tail;
+    bool control_released;
     float pointer_x, pointer_y;
     bool pressed, tapped;
 } WindowState;
@@ -51,6 +62,11 @@ void hl_window_drop(HlWindow handle) {
     if (--state->refs) return;
     if (state->view) SDL_Metal_DestroyView(state->view);
     if (state->window) SDL_DestroyWindow(state->window);
+    while (state->head) {
+        KeyEvent *next = state->head->next;
+        free(state->head);
+        state->head = next;
+    }
     free(state);
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
@@ -71,14 +87,38 @@ bool hl_window_resize(HlWindow handle, int32_t width, int32_t height) {
     return SDL_SetWindowSize(state->window, width, height);
 }
 
+const char *hl_window_key(HlWindow handle) {
+    WindowState *state = handle;
+    return SDL_GetScancodeName(state->key);
+}
+
+bool hl_window_control_released(HlWindow handle) {
+    WindowState *state = handle;
+    return state->control_released;
+}
+
 int32_t hl_window_poll(HlWindow handle) {
     WindowState *state = handle;
     SDL_Event event;
+    state->control_released = false;
+    if (state->head) {
+        KeyEvent *key = state->head;
+        state->head = key->next;
+        if (!state->head) state->tail = NULL;
+        state->key = key->code;
+        state->control_released = key->advance;
+        int kind = key->kind;
+        free(key);
+        return kind;
+    }
     if (state->tapped) { state->tapped = false; return 4; }
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_EVENT_QUIT) return 3;
         int kind;
         switch (event.type) {
+            case SDL_EVENT_KEY_DOWN: kind = 5; break;
+            case SDL_EVENT_KEY_UP: kind = 6; break;
+            case SDL_EVENT_WINDOW_FOCUS_LOST: kind = 0; break;
             case SDL_EVENT_MOUSE_BUTTON_DOWN:
             case SDL_EVENT_MOUSE_BUTTON_UP: kind = 4; break;
             case SDL_EVENT_WINDOW_EXPOSED: kind = 1; break;
@@ -89,7 +129,25 @@ int32_t hl_window_poll(HlWindow handle) {
         SDL_Window *window = SDL_GetWindowFromEvent(&event);
         if (!window) continue;
         WindowState *owner = SDL_GetPointerProperty(SDL_GetWindowProperties(window), "hilen.window", NULL);
-        if (owner && kind == 4) {
+        if (!owner) continue;
+        if (kind == 0) { owner->controls = 0; continue; }
+        if (kind == 5 || kind == 6) {
+            if (event.key.repeat) continue;
+            bool advance = hl_control_released(&owner->controls, &event);
+            if (owner == state) {
+                state->key = event.key.scancode;
+                state->control_released = advance;
+                return kind;
+            }
+            KeyEvent *key = malloc(sizeof(*key));
+            if (!key) { SDL_OutOfMemory(); return 3; }
+            *key = (KeyEvent){event.key.scancode, kind, advance, NULL};
+            if (owner->tail) owner->tail->next = key;
+            else owner->head = key;
+            owner->tail = key;
+            continue;
+        }
+        if (kind == 4) {
             if (event.button.button != SDL_BUTTON_LEFT) continue;
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
                 owner->pointer_x = event.button.x;
@@ -105,7 +163,7 @@ int32_t hl_window_poll(HlWindow handle) {
             }
             continue;
         }
-        if (owner && owner->pending < kind) owner->pending = kind;
+        if (owner->pending < kind) owner->pending = kind;
     }
     int kind = state->pending;
     state->pending = 0;

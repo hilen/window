@@ -15,7 +15,7 @@ target/build/libSDL3.a: target/$(SDL)/CMakeLists.txt
 	cmake -S target/$(SDL) -B target/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF
 	cmake --build target/build -j8
 
-$(LIB): native/window.c native/hilen_window.h target/build/libSDL3.a
+$(LIB): native/window.c native/hilen_window.h native/keyboard.h target/build/libSDL3.a
 	mkdir -p $(@D)
 	$(CC) -std=c23 -O2 -Itarget/$(SDL)/include -c $< -o target/window.o
 	/usr/bin/libtool -static -o $@ target/window.o target/build/libSDL3.a
