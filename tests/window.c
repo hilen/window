@@ -1,0 +1,29 @@
+#include "hilen_window.h"
+#include <SDL3/SDL.h>
+#include <assert.h>
+#include <stdio.h>
+
+int main(void) {
+    assert(!hl_window_open("invalid", 0, 100, false));
+    HlWindow first = hl_window_open("one", 320, 240, false);
+    HlWindow second = hl_window_open("two", 480, 320, false);
+    if (!first || !second) {
+        fprintf(stderr, "%s\n", hl_window_error());
+        return 1;
+    }
+    hl_window_retain(first);
+    hl_window_drop(first);
+    hl_window_poll(first);
+    hl_window_poll(second);
+    assert(hl_window_resize(second, 640, 360));
+    assert(hl_window_poll(first) == 0);
+    assert(hl_window_poll(second) == 2);
+    int w, h;
+    assert(hl_window_pixels(second, &w, &h) && w == 640 && h == 360);
+    hl_window_drop(second);
+    SDL_Event quit = {.type = SDL_EVENT_QUIT};
+    assert(SDL_PushEvent(&quit));
+    assert(hl_window_poll(first) == 3);
+    hl_window_drop(first);
+    puts("window resize, event routing and close passed");
+}

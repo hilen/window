@@ -1,0 +1,41 @@
+import C "hilen_window" <hilen_window.h> {
+    WindowHandle = HlWindow
+    hl_window_open(title: Text, width: I32, height: I32, visible: Bool) -> WindowHandle?
+    hl_window_error -> CText
+    hl_window_retain WindowHandle
+    hl_window_drop WindowHandle
+    hl_window_poll WindowHandle -> I32
+    hl_window_resize(handle: WindowHandle, width: I32, height: I32) -> Bool
+}
+
+Event {
+    Idle
+    Redraw
+    Resized
+    Close
+}
+
+Window { handle: WindowHandle }
+
+open(title: Text, width: I32, height: I32, visible: Bool) -> Result<Window> = hl_window_open(title, width, height, visible) {
+    Some(handle) Ok(Window { handle: handle })
+    None Err(hl_window_error)
+}
+
+Window {
+    clone { hl_window_retain(handle) }
+    drop { hl_window_drop(handle) }
+
+    poll -> Event {
+        kind = hl_window_poll(handle)
+        if kind == 1 { return Redraw }
+        if kind == 2 { return Resized }
+        if kind == 3 { return Close }
+        Idle
+    }
+
+    resize(width: I32, height: I32) -> Result {
+        if not hl_window_resize(handle, width, height) { return Err(hl_window_error) }
+        Ok
+    }
+}
