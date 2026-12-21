@@ -1,6 +1,9 @@
 #include "hilen_window.h"
 #include "keyboard.h"
 #include <stdlib.h>
+#ifdef __linux__
+#include "hilen_window_linux.h"
+#endif
 
 typedef struct KeyEvent {
     SDL_Scancode code;
@@ -22,6 +25,24 @@ typedef struct WindowState {
     bool pressed, tapped;
 } WindowState;
 
+#ifdef __linux__
+bool hl_window_x11(HlWindow handle, void **display, uint64_t *window) {
+    WindowState *state = handle;
+    SDL_PropertiesID props = SDL_GetWindowProperties(state->window);
+    *display = SDL_GetPointerProperty(props, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, NULL);
+    *window = SDL_GetNumberProperty(props, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
+    return *display && *window;
+}
+
+bool hl_window_wayland(HlWindow handle, void **display, void **surface) {
+    WindowState *state = handle;
+    SDL_PropertiesID props = SDL_GetWindowProperties(state->window);
+    *display = SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, NULL);
+    *surface = SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, NULL);
+    return *display && *surface;
+}
+#endif
+
 const char *hl_window_error(void) {
     return SDL_GetError();
 }
@@ -31,6 +52,9 @@ HlWindow hl_window_open(const char *title, int32_t width, int32_t height, bool v
         SDL_SetError("window dimensions must be positive");
         return NULL;
     }
+#ifdef __linux__
+    SDL_SetHintWithPriority(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1", SDL_HINT_DEFAULT);
+#endif
     if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) return NULL;
     WindowState *state = calloc(1, sizeof(*state));
     if (!state) {
@@ -122,6 +146,7 @@ int32_t hl_window_poll(HlWindow handle) {
             case SDL_EVENT_MOUSE_BUTTON_DOWN:
             case SDL_EVENT_MOUSE_BUTTON_UP: kind = 4; break;
             case SDL_EVENT_WINDOW_EXPOSED: kind = 1; break;
+            case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: kind = 2; break;
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED: kind = 3; break;
             default: continue;

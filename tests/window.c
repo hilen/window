@@ -43,6 +43,10 @@ int main(void) {
     assert(windows && windows[0]);
     SDL_Event tap = {.type = SDL_EVENT_MOUSE_BUTTON_DOWN};
     tap.button.windowID = SDL_GetWindowID(windows[0]);
+    SDL_Event scale = {.type = SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED};
+    scale.window.windowID = tap.button.windowID;
+    assert(SDL_PushEvent(&scale));
+    assert(hl_window_poll(first) == 2);
     SDL_free(windows);
     tap.button.button = SDL_BUTTON_LEFT;
     tap.button.x = 34;
