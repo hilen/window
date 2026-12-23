@@ -1,0 +1,12 @@
+main {
+    screen = window.open("Text input", 120, 80, false)?
+    screen.start_text_input?
+    screen.text_input_area(2, 4, 100, 16, 8)?
+    if screen.poll == window.Event.TextEditing or screen.poll == window.Event.TextInput {
+        exit(1)
+    }
+    if not screen.text.is_empty or screen.edit_start != -1 or screen.edit_length != -1 {
+        exit(2)
+    }
+    screen.stop_text_input?
+}

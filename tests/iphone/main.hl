@@ -1,0 +1,27 @@
+cycle -> Result {
+    screen = window.open("Window", 320, 240, true)?
+    if screen.width <= 0 or screen.height <= 0 or screen.scale <= 0 {
+        return Err("invalid size")
+    }
+    if screen.pixel_width < screen.width or screen.pixel_height < screen.height {
+        return Err("invalid pixels")
+    }
+    if screen.safe_top + screen.safe_bottom >= screen.height or screen.safe_left + screen.safe_right >= screen.width {
+        return Err("invalid safe area")
+    }
+    print("{screen.width} x {screen.height}, pixels {screen.pixel_width} x {screen.pixel_height}, scale {screen.scale}")
+    print("insets {screen.safe_left} {screen.safe_top} {screen.safe_right} {screen.safe_bottom}")
+    screen.start_text_input?
+    screen.text_input_area(8, 24, 120, 32, 4)?
+    screen.stop_text_input?
+    if screen.poll == window.Event.Close {
+        return Err("unexpected close")
+    }
+    Ok
+}
+
+main {
+    cycle?
+    cycle?
+    print("reopened")
+}

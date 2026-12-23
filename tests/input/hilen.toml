@@ -1,0 +1,5 @@
+[package]
+name = "input_test"
+
+[dependencies]
+window = { path = "../.." }

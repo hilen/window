@@ -5,10 +5,20 @@ import C "hilen_window" <hilen_window.h> {
     hl_window_retain WindowHandle
     hl_window_drop WindowHandle
     hl_window_key WindowHandle -> CText
+    hl_window_text_input(handle: WindowHandle, enabled: Bool) -> Bool
+    hl_window_text_input_area(handle: WindowHandle, x: I32, y: I32, width: I32, height: I32, cursor: I32) -> Bool
+    hl_window_text WindowHandle -> CText
+    hl_window_edit_start WindowHandle -> I32
+    hl_window_edit_length WindowHandle -> I32
     hl_window_control_released WindowHandle -> Bool
     hl_window_poll WindowHandle -> I32
     hl_window_dimension(handle: WindowHandle, axis: I32) -> I32
     hl_window_pointer(handle: WindowHandle, axis: I32) -> F64
+    hl_window_scale WindowHandle -> F64
+    hl_window_safe_inset(handle: WindowHandle, edge: I32) -> I32
+    hl_window_suspended WindowHandle -> Bool
+    hl_window_touch_id WindowHandle -> I64
+    hl_window_touch(handle: WindowHandle, axis: I32) -> F64
     hl_window_resize(handle: WindowHandle, width: I32, height: I32) -> Bool
 }
 
@@ -20,6 +30,14 @@ Event {
     KeyDown
     KeyUp
     Close
+    TextInput
+    TextEditing
+    TouchDown
+    TouchMove
+    TouchUp
+    TouchCancel
+    Suspended
+    Resumed
 }
 
 Window { handle: WindowHandle }
@@ -34,6 +52,31 @@ Window {
     drop { hl_window_drop(handle) }
 
     key -> Text = hl_window_key(handle)
+    text -> Text = hl_window_text(handle)
+    edit_start = hl_window_edit_start(handle)
+    edit_length = hl_window_edit_length(handle)
+
+    start_text_input -> Result {
+        if not hl_window_text_input(handle, true) {
+            return Err(hl_window_error)
+        }
+        Ok
+    }
+
+    stop_text_input -> Result {
+        if not hl_window_text_input(handle, false) {
+            return Err(hl_window_error)
+        }
+        Ok
+    }
+
+    text_input_area(x: I32, y: I32, width: I32, height: I32, cursor: I32) -> Result {
+        if not hl_window_text_input_area(handle, x, y, width, height, cursor) {
+            return Err(hl_window_error)
+        }
+        Ok
+    }
+
     control_released = hl_window_control_released(handle)
     tap_x = hl_window_pointer(handle, 0)
     tap_y = hl_window_pointer(handle, 1)
@@ -42,19 +85,68 @@ Window {
     pixel_width = hl_window_dimension(handle, 2)
     pixel_height = hl_window_dimension(handle, 3)
 
+    scale = hl_window_scale(handle)
+    safe_left = hl_window_safe_inset(handle, 0)
+    safe_top = hl_window_safe_inset(handle, 1)
+    safe_right = hl_window_safe_inset(handle, 2)
+    safe_bottom = hl_window_safe_inset(handle, 3)
+    suspended = hl_window_suspended(handle)
+    touch_id = hl_window_touch_id(handle)
+    touch_x = hl_window_touch(handle, 0)
+    touch_y = hl_window_touch(handle, 1)
+    touch_pressure = hl_window_touch(handle, 2)
+
     poll -> Event {
         kind = hl_window_poll(handle)
-        if kind == 1 { return Redraw }
-        if kind == 2 { return Resized }
-        if kind == 3 { return Close }
-        if kind == 4 { return Tap }
-        if kind == 5 { return KeyDown }
-        if kind == 6 { return KeyUp }
+        if kind == 1 {
+            return Redraw
+        }
+        if kind == 2 {
+            return Resized
+        }
+        if kind == 3 {
+            return Close
+        }
+        if kind == 4 {
+            return Tap
+        }
+        if kind == 5 {
+            return KeyDown
+        }
+        if kind == 6 {
+            return KeyUp
+        }
+        if kind == 7 {
+            return TextInput
+        }
+        if kind == 8 {
+            return TextEditing
+        }
+        if kind == 9 {
+            return TouchDown
+        }
+        if kind == 10 {
+            return TouchMove
+        }
+        if kind == 11 {
+            return TouchUp
+        }
+        if kind == 12 {
+            return TouchCancel
+        }
+        if kind == 13 {
+            return Suspended
+        }
+        if kind == 14 {
+            return Resumed
+        }
         Idle
     }
 
     resize(width: I32, height: I32) -> Result {
-        if not hl_window_resize(handle, width, height) { return Err(hl_window_error) }
+        if not hl_window_resize(handle, width, height) {
+            return Err(hl_window_error)
+        }
         Ok
     }
 }

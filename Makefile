@@ -23,7 +23,7 @@ target/build/libSDL3.a: target/$(SDL)/CMakeLists.txt
 $(LIB): native/window.c native/hilen_window.h native/keyboard.h $(HEADERS) target/build/libSDL3.a
 	mkdir -p $(@D)
 	$(CC) -std=c23 -O2 -Itarget/$(SDL)/include -c $< -o target/window.o
-ifeq ($(SYSTEM),Linux)
+ifneq ($(SYSTEM),Darwin)
 	cp target/build/libSDL3.a $@
 	$(AR) rcs $@ target/window.o
 else
@@ -36,3 +36,44 @@ target/test-window: tests/window.c $(LIB)
 
 check: target/test-window
 	SDL_VIDEO_DRIVER=dummy target/test-window
+
+IOS_TARGET ?= ios
+ifeq ($(IOS_TARGET),ios-simulator)
+IOS_SDK = iphonesimulator
+IOS_SUFFIX = -simulator
+else
+IOS_SDK = iphoneos
+endif
+IOS_CC = xcrun --sdk $(IOS_SDK) clang -target arm64-apple-ios16.0$(IOS_SUFFIX) -fblocks -std=c23 -O2 -Itarget/$(SDL)/include
+IOS_SDL = target/build-$(IOS_TARGET)/libSDL3.a
+
+target/$(IOS_TARGET)/window.o: native/window.c native/hilen_window.h native/keyboard.h target/$(SDL)/CMakeLists.txt
+	mkdir -p $(@D)
+	$(IOS_CC) -c $< -o $@
+
+target/$(IOS_TARGET)/ios.o: native/ios.m target/$(SDL)/CMakeLists.txt
+	mkdir -p $(@D)
+	$(IOS_CC) -fobjc-arc -c $< -o $@
+
+$(IOS_SDL): target/$(SDL)/CMakeLists.txt
+	cmake -S target/$(SDL) -B target/build-$(IOS_TARGET) -G Ninja -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$(IOS_SDK) -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF
+	cmake --build target/build-$(IOS_TARGET) -j8
+
+.PHONY: package-ios package-ios-simulator
+package-ios-simulator:
+	$(MAKE) package-ios IOS_TARGET=ios-simulator
+
+package-ios: target/$(IOS_TARGET)/libhilen_window.a
+
+target/$(IOS_TARGET)/libhilen_window.a: target/$(IOS_TARGET)/window.o target/$(IOS_TARGET)/ios.o $(IOS_SDL)
+	/usr/bin/libtool -static -o $@ $^
+	cp native/hilen_window.h target/$(SDL)/LICENSE.txt $(@D)/
+
+.PHONY: iphone-test
+iphone-test: package-ios
+	mkdir -p target/$(IOS_TARGET)/WindowTest.app
+	cp tests/iphone/Info.plist target/$(IOS_TARGET)/WindowTest.app/
+	$(IOS_CC) -fobjc-arc -Inative tests/iphone/scene.m target/$(IOS_TARGET)/libhilen_window.a -framework UIKit -framework Foundation -o target/$(IOS_TARGET)/WindowTest.app/program
+ifeq ($(IOS_TARGET),ios-simulator)
+	codesign --force --sign - target/$(IOS_TARGET)/WindowTest.app
+endif

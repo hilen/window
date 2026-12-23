@@ -3,6 +3,51 @@
 #include <assert.h>
 #include <stdio.h>
 
+static void test_touch(HlWindow window, SDL_WindowID id) {
+    SDL_Event finger = {.type = SDL_EVENT_FINGER_DOWN};
+    finger.tfinger.windowID = id;
+    finger.tfinger.touchID = 1;
+    finger.tfinger.fingerID = 0x100000001ULL;
+    finger.tfinger.x = 0.25f;
+    finger.tfinger.y = 0.5f;
+    finger.tfinger.pressure = 0.75f;
+    assert(SDL_PushEvent(&finger));
+    finger.tfinger.fingerID = 2;
+    assert(SDL_PushEvent(&finger));
+    finger.type = SDL_EVENT_FINGER_MOTION;
+    finger.tfinger.x = 0.75f;
+    assert(SDL_PushEvent(&finger));
+    finger.type = SDL_EVENT_FINGER_CANCELED;
+    assert(SDL_PushEvent(&finger));
+    assert(hl_window_poll(window) == 9 && hl_window_touch_id(window) == 0x100000001LL);
+    assert(hl_window_touch(window, 0) == 80 && hl_window_touch(window, 1) == 120);
+    assert(hl_window_touch(window, 2) == 0.75);
+    assert(hl_window_poll(window) == 9 && hl_window_touch_id(window) == 2);
+    assert(hl_window_poll(window) == 10 && hl_window_touch(window, 0) == 240);
+    assert(hl_window_poll(window) == 12 && hl_window_touch_id(window) == 2);
+    assert(hl_window_poll(window) == 0);
+    SDL_Event app = {.type = SDL_EVENT_WILL_ENTER_BACKGROUND};
+    assert(SDL_PushEvent(&app));
+    app.type = SDL_EVENT_DID_ENTER_BACKGROUND;
+    assert(SDL_PushEvent(&app));
+    app.type = SDL_EVENT_WILL_ENTER_FOREGROUND;
+    assert(SDL_PushEvent(&app));
+    app.type = SDL_EVENT_DID_ENTER_FOREGROUND;
+    assert(SDL_PushEvent(&app));
+    assert(hl_window_poll(window) == 12 && hl_window_touch_id(window) == 0x100000001LL);
+    assert(hl_window_poll(window) == 13 && hl_window_suspended(window));
+    assert(hl_window_poll(window) == 14 && !hl_window_suspended(window));
+    assert(hl_window_poll(window) == 0);
+    finger.type = SDL_EVENT_FINGER_DOWN;
+    assert(SDL_PushEvent(&finger));
+    finger.type = SDL_EVENT_FINGER_UP;
+    assert(SDL_PushEvent(&finger));
+    assert(hl_window_poll(window) == 9);
+    assert(hl_window_poll(window) == 11);
+    assert(hl_window_poll(window) == 4 && hl_window_pointer(window, 0) == 240);
+    assert(hl_window_poll(window) == 0);
+}
+
 int main(void) {
     assert(!hl_window_open("invalid", 0, 100, false));
     HlWindow first = hl_window_open("one", 320, 240, false);
@@ -26,6 +71,7 @@ int main(void) {
         if (SDL_strcmp(SDL_GetWindowTitle(pair[i]), "two") == 0) key.key.windowID = SDL_GetWindowID(pair[i]);
     }
     SDL_free(pair);
+    assert(key.key.windowID != 0);
     key.key.scancode = SDL_SCANCODE_LCTRL;
     assert(SDL_PushEvent(&key));
     key.key.repeat = true;
@@ -34,10 +80,49 @@ int main(void) {
     key.type = SDL_EVENT_KEY_UP;
     assert(SDL_PushEvent(&key));
     assert(hl_window_poll(first) == 0);
-    assert(hl_window_poll(second) == 5 && !hl_window_control_released(second));
+    int down = hl_window_poll(second);
+    if (down != 5) fprintf(stderr, "expected key down, got %d: %s\n", down, hl_window_error());
+    assert(down == 5 && !hl_window_control_released(second));
     assert(SDL_strcmp(hl_window_key(second), "Left Ctrl") == 0);
     assert(hl_window_poll(second) == 6 && hl_window_control_released(second));
     assert(hl_window_poll(second) == 0 && !hl_window_control_released(second));
+    assert(hl_window_text_input(second, true));
+    assert(hl_window_text_input_area(second, 12, 24, 80, 20, 6));
+    key.type = SDL_EVENT_KEY_DOWN;
+    key.key.scancode = SDL_SCANCODE_A;
+    assert(SDL_PushEvent(&key));
+    char preedit[] = "にほん";
+    SDL_Event edit = {.type = SDL_EVENT_TEXT_EDITING};
+    edit.edit.windowID = key.key.windowID;
+    edit.edit.text = preedit;
+    edit.edit.start = 1;
+    edit.edit.length = 2;
+    assert(SDL_PushEvent(&edit));
+    SDL_Event commit = {.type = SDL_EVENT_TEXT_INPUT};
+    commit.text.windowID = key.key.windowID;
+    commit.text.text = "日本語🙂";
+    assert(SDL_PushEvent(&commit));
+    key.type = SDL_EVENT_KEY_UP;
+    assert(SDL_PushEvent(&key));
+    assert(hl_window_poll(first) == 0);
+    preedit[0] = 0;
+    assert(hl_window_poll(second) == 5 && !SDL_strcmp(hl_window_key(second), "A"));
+    assert(hl_window_poll(second) == 8 && !SDL_strcmp(hl_window_text(second), "にほん"));
+    assert(hl_window_edit_start(second) == 1 && hl_window_edit_length(second) == 2);
+    assert(hl_window_poll(second) == 7 && !SDL_strcmp(hl_window_text(second), "日本語🙂"));
+    assert(hl_window_edit_start(second) == -1 && hl_window_edit_length(second) == -1);
+    assert(hl_window_poll(second) == 6 && !*hl_window_text(second));
+    edit.edit.text = "é";
+    assert(SDL_PushEvent(&edit));
+    SDL_Event lost = {.type = SDL_EVENT_WINDOW_FOCUS_LOST};
+    lost.window.windowID = key.key.windowID;
+    assert(SDL_PushEvent(&lost));
+    assert(hl_window_poll(second) == 8 && !SDL_strcmp(hl_window_text(second), "é"));
+    assert(hl_window_poll(second) == 8 && !*hl_window_text(second));
+    assert(hl_window_poll(second) == 0);
+    assert(hl_window_text_input(second, false));
+    assert(SDL_PushEvent(&commit));
+    assert(hl_window_poll(second) == 0);
     hl_window_drop(second);
     SDL_Window **windows = SDL_GetWindows(NULL);
     assert(windows && windows[0]);
@@ -58,6 +143,12 @@ int main(void) {
     assert(hl_window_pointer(first, 0) == 34 && hl_window_pointer(first, 1) == 56);
     assert(hl_window_dimension(first, 0) == 320);
     hl_window_poll(first);
+    assert(hl_window_scale(first) == 1);
+    for (int i = 0; i < 4; i++) assert(hl_window_safe_inset(first, i) == 0);
+    scale.type = SDL_EVENT_WINDOW_SAFE_AREA_CHANGED;
+    assert(SDL_PushEvent(&scale));
+    assert(hl_window_poll(first) == 2);
+    test_touch(first, tap.button.windowID);
     SDL_Event quit = {.type = SDL_EVENT_QUIT};
     assert(SDL_PushEvent(&quit));
     assert(hl_window_poll(first) == 3);

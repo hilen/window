@@ -1,0 +1,5 @@
+[package]
+name = "iphone_window"
+
+[dependencies]
+window = { path = "../.." }
