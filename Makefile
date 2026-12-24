@@ -12,7 +12,7 @@ package: $(LIB)
 
 target/$(SDL)/CMakeLists.txt:
 	mkdir -p target
-	gh release download release-3.4.18 -R libsdl-org/SDL -p $(SDL).tar.gz -D target --clobber
+	curl -fsSL -o target/$(SDL).tar.gz https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/$(SDL).tar.gz
 	printf '%s  %s\n' $(SHA256) target/$(SDL).tar.gz | shasum -a 256 -c -
 	tar -xzf target/$(SDL).tar.gz -C target
 
