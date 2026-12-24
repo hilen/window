@@ -55,6 +55,9 @@ typedef struct Contact {
 
 typedef struct WindowState {
     SDL_Window *window;
+#ifdef __linux__
+    bool resize_preview;
+#endif
 #ifdef SDL_PLATFORM_IOS
     void *observer, *console;
     int32_t orientation;
@@ -100,6 +103,14 @@ bool hl_window_wayland(HlWindow handle, void **display, void **surface) {
     *display = SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, NULL);
     *surface = SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, NULL);
     return *display && *surface;
+}
+
+bool hl_window_resize_preview(HlWindow handle, bool enabled) {
+    WindowState *state = handle;
+    // Only a viewport can map a smaller buffer to the full logical window.
+    state->resize_preview = enabled && SDL_GetPointerProperty(SDL_GetWindowProperties(state->window),
+        SDL_PROP_WINDOW_WAYLAND_VIEWPORT_POINTER, NULL);
+    return state->resize_preview;
 }
 #endif
 
@@ -226,6 +237,9 @@ void *hl_window_metal_layer(HlWindow handle) {
 bool hl_window_pixels(HlWindow handle, int *width, int *height) {
     UI_RETURN(hl_window_pixels(handle, width, height));
     WindowState *state = handle;
+#ifdef __linux__
+    if (state->resize_preview) return SDL_GetWindowSize(state->window, width, height);
+#endif
     return SDL_GetWindowSizeInPixels(state->window, width, height);
 }
 
