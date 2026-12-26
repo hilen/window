@@ -55,8 +55,8 @@ target/$(IOS_TARGET)/ios.o: native/ios.m target/$(SDL)/CMakeLists.txt
 	mkdir -p $(@D)
 	$(IOS_CC) -fobjc-arc -c $< -o $@
 
-$(IOS_SDL): target/$(SDL)/CMakeLists.txt
-	cmake -S target/$(SDL) -B target/build-$(IOS_TARGET) -G Ninja -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$(IOS_SDK) -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF
+$(IOS_SDL): target/$(SDL)/CMakeLists.txt Makefile
+	cmake -S target/$(SDL) -B target/build-$(IOS_TARGET) -G Ninja -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$(IOS_SDK) -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF -DSDL_CAMERA=OFF -DSDL_HIDAPI=OFF
 	cmake --build target/build-$(IOS_TARGET) -j8
 
 .PHONY: package-ios package-ios-simulator

@@ -526,7 +526,6 @@ FRAMEWORK(CoreVideo);
 FRAMEWORK(UIKit);
 FRAMEWORK(CoreGraphics);
 FRAMEWORK(CoreMotion);
-FRAMEWORK(CoreBluetooth);
 FRAMEWORK(OpenGLES);
 #else
 FRAMEWORK(Cocoa);
