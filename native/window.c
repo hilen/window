@@ -1,4 +1,5 @@
 #include "hilen_window.h"
+#include "hilen_window_shortcuts.h"
 #include "keyboard.h"
 #include <stdlib.h>
 #ifdef SDL_PLATFORM_IOS
@@ -33,6 +34,10 @@ void hl_window_unwatch_marked_text(void *observer);
 #endif
 #ifdef __linux__
 #include "hilen_window_linux.h"
+#endif
+
+#ifndef SDL_PLATFORM_MACOS
+void hl_window_route_close_shortcut(void) {}
 #endif
 
 typedef struct InputEvent {

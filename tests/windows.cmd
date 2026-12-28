@@ -11,5 +11,5 @@ if exist C:\msys64\ucrt64\bin\gcc.exe (
     C:\msys64\ucrt64\bin\gcc.exe -std=c17 -O2 -I%SDL%\include -Inative -c native\window.c -o target\window.o || exit /b 1
     C:\msys64\ucrt64\bin\ar.exe rcs target\package\libhilen_window.a target\window.o || exit /b 1
 )
-for %%f in (native\hilen_window.h native\hilen_window_windows.h target\windows\SDL3.lib target\windows\SDL3.dll %SDL%\LICENSE.txt) do copy /y %%f target\package\ || exit /b 1
+for %%f in (native\hilen_window.h native\hilen_window_shortcuts.h native\hilen_window_windows.h target\windows\SDL3.lib target\windows\SDL3.dll %SDL%\LICENSE.txt) do copy /y %%f target\package\ || exit /b 1
 cl /std:c17 /utf-8 /I%SDL%\include /Inative tests\window.c target\package\hilen_window.lib target\windows\SDL3.lib /Fotarget\test.obj /Fetarget\windows\test-window.exe
