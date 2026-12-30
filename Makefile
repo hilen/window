@@ -8,7 +8,7 @@ HEADERS = native/hilen_window_linux.h
 LDLIBS += -ldl -pthread -lm
 endif
 ifeq ($(SYSTEM),Darwin)
-MACOS_OBJECTS = target/macos_shortcuts.o
+MACOS_OBJECTS = target/macos_shortcuts.o target/macos_cover.o
 endif
 
 .PHONY: package check
@@ -25,6 +25,10 @@ target/build/libSDL3.a: target/$(SDL)/CMakeLists.txt
 	cmake --build target/build -j8
 
 target/macos_shortcuts.o: native/macos_shortcuts.m native/hilen_window_shortcuts.h
+	mkdir -p $(@D)
+	$(CC) $(CFLAGS) -fobjc-arc -c $< -o $@
+
+target/macos_cover.o: native/macos_cover.m
 	mkdir -p $(@D)
 	$(CC) $(CFLAGS) -fobjc-arc -c $< -o $@
 

@@ -50,6 +50,17 @@ static void test_touch(HlWindow window, SDL_WindowID id) {
 
 int main(void) {
     assert(!hl_window_open("invalid", 0, 100, false));
+    assert(!hl_window_cover("invalid", 0, 0, 0, 100));
+    HlWindow cover = hl_window_cover("cover", 80, 60, 320, 240);
+    assert(cover);
+    SDL_Window **cover_windows = SDL_GetWindows(NULL);
+    SDL_WindowFlags flags = SDL_GetWindowFlags(cover_windows[0]);
+    SDL_free(cover_windows);
+    assert(flags & SDL_WINDOW_BORDERLESS);
+    assert(flags & SDL_WINDOW_ALWAYS_ON_TOP);
+    assert(!(flags & (SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE)));
+    assert(hl_window_dimension(cover, 0) == 320 && hl_window_dimension(cover, 1) == 240);
+    hl_window_drop(cover);
     HlWindow first = hl_window_open("one", 320, 240, false);
     HlWindow second = hl_window_open("two", 480, 320, false);
     if (!first || !second) {

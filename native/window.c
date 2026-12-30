@@ -38,6 +38,10 @@ void hl_window_unwatch_marked_text(void *observer);
 
 #ifndef SDL_PLATFORM_MACOS
 void hl_window_route_close_shortcut(void) {}
+#else
+void *hl_window_create_cover_panel(const char *title, int32_t x, int32_t y, int32_t width, int32_t height);
+void hl_window_show_cover_panel(void *panel);
+void hl_window_close_cover_panel(void *panel);
 #endif
 
 typedef struct InputEvent {
@@ -67,6 +71,9 @@ typedef struct WindowState {
     void *observer, *console;
     int32_t orientation;
     bool watching;
+#endif
+#ifdef SDL_PLATFORM_MACOS
+    void *cover_panel;
 #endif
     SDL_MetalView view;
     SDL_AtomicInt refs;
@@ -140,8 +147,8 @@ static bool SDLCALL queue_lifecycle(void *context, SDL_Event *event) {
 }
 #endif
 
-HlWindow hl_window_open(const char *title, int32_t width, int32_t height, bool visible) {
-    UI_RETURN(hl_window_open(title, width, height, visible));
+static HlWindow open_window(const char *title, int32_t width, int32_t height, bool visible,
+                            bool covers, int32_t x, int32_t y) {
     if (width <= 0 || height <= 0) {
         SDL_SetError("window dimensions must be positive");
         return NULL;
@@ -162,7 +169,8 @@ HlWindow hl_window_open(const char *title, int32_t width, int32_t height, bool v
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         return NULL;
     }
-    SDL_WindowFlags flags = SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE;
+    SDL_WindowFlags flags = SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    flags |= covers ? SDL_WINDOW_BORDERLESS | SDL_WINDOW_ALWAYS_ON_TOP : SDL_WINDOW_RESIZABLE;
 #ifdef SDL_PLATFORM_IOS
     flags |= SDL_WINDOW_METAL | SDL_WINDOW_HIDDEN;
     if (visible) state->console = hl_window_console();
@@ -170,7 +178,30 @@ HlWindow hl_window_open(const char *title, int32_t width, int32_t height, bool v
     if (SDL_strcmp(SDL_GetCurrentVideoDriver(), "cocoa") == 0) flags |= SDL_WINDOW_METAL;
 #endif
     SDL_SetAtomicInt(&state->refs, 1);
-    state->window = SDL_CreateWindow(title, width, height, flags | (visible ? 0 : SDL_WINDOW_HIDDEN));
+    if (!visible) flags |= SDL_WINDOW_HIDDEN;
+    if (covers) {
+        SDL_PropertiesID props = SDL_CreateProperties();
+        bool configured = props != 0;
+#ifdef SDL_PLATFORM_MACOS
+        if (configured && SDL_strcmp(SDL_GetCurrentVideoDriver(), "cocoa") == 0) {
+            state->cover_panel = hl_window_create_cover_panel(title, x, y, width, height);
+            configured = state->cover_panel && SDL_SetPointerProperty(
+                props, SDL_PROP_WINDOW_CREATE_COCOA_WINDOW_POINTER, state->cover_panel);
+            if (!state->cover_panel) SDL_SetError("no screen for cover window");
+        }
+#endif
+        if (configured && SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title)
+            && SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, flags)
+            && SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, x)
+            && SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, y)
+            && SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width)
+            && SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height)) {
+            state->window = SDL_CreateWindowWithProperties(props);
+        }
+        SDL_DestroyProperties(props);
+    } else {
+        state->window = SDL_CreateWindow(title, width, height, flags);
+    }
     if (!state->window || !SDL_SetPointerProperty(SDL_GetWindowProperties(state->window), "hilen.window", state)) {
         hl_window_drop(state);
         return NULL;
@@ -186,6 +217,30 @@ HlWindow hl_window_open(const char *title, int32_t width, int32_t height, bool v
 #else
     if (visible) SDL_RaiseWindow(state->window);
 #endif
+    return state;
+}
+
+HlWindow hl_window_open(const char *title, int32_t width, int32_t height, bool visible) {
+    UI_RETURN(hl_window_open(title, width, height, visible));
+    return open_window(title, width, height, visible, false, 0, 0);
+}
+
+HlWindow hl_window_cover(const char *title, int32_t x, int32_t y, int32_t width, int32_t height) {
+    UI_RETURN(hl_window_cover(title, x, y, width, height));
+    WindowState *state = open_window(title, width, height, false, true, x, y);
+    if (!state) return NULL;
+#ifdef SDL_PLATFORM_MACOS
+    if (state->cover_panel) hl_window_show_cover_panel(state->cover_panel);
+#endif
+    if (!SDL_ShowWindow(state->window)) {
+        char *error = SDL_strdup(SDL_GetError());
+        hl_window_drop(state);
+        if (error) {
+            SDL_SetError("%s", error);
+            SDL_free(error);
+        }
+        return NULL;
+    }
     return state;
 }
 
@@ -214,6 +269,9 @@ void hl_window_drop(HlWindow handle) {
 #endif
     if (state->view) SDL_Metal_DestroyView(state->view);
     if (state->window) SDL_DestroyWindow(state->window);
+#ifdef SDL_PLATFORM_MACOS
+    if (state->cover_panel) hl_window_close_cover_panel(state->cover_panel);
+#endif
 #ifdef SDL_PLATFORM_IOS
     if (state->console) hl_window_restore_console(state->console);
 #endif

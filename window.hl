@@ -1,6 +1,7 @@
 import C "hilen_window" <hilen_window.h> {
     WindowHandle = HlWindow
     hl_window_open(title: Text, width: I32, height: I32, visible: Bool) -> WindowHandle?
+    hl_window_cover(title: Text, x: I32, y: I32, width: I32, height: I32) -> WindowHandle?
     hl_window_error -> CText
     hl_window_retain WindowHandle
     hl_window_drop WindowHandle
@@ -43,6 +44,11 @@ Event {
 Window { handle: WindowHandle }
 
 open(title: Text, width: I32, height: I32, visible: Bool) -> Result<Window> = hl_window_open(title, width, height, visible) {
+    Some(handle) Ok(Window { handle: handle })
+    None Err(hl_window_error)
+}
+
+cover(title: Text, x: I32, y: I32, width: I32, height: I32) -> Result<Window> = hl_window_cover(title, x, y, width, height) {
     Some(handle) Ok(Window { handle: handle })
     None Err(hl_window_error)
 }

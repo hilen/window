@@ -5,6 +5,7 @@
 
 typedef void *HlWindow;
 HlWindow hl_window_open(const char *title, int32_t width, int32_t height, bool visible);
+HlWindow hl_window_cover(const char *title, int32_t x, int32_t y, int32_t width, int32_t height);
 const char *hl_window_error(void);
 void hl_window_retain(HlWindow handle);
 void hl_window_drop(HlWindow handle);
