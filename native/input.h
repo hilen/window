@@ -1,0 +1,45 @@
+#pragma once
+#include "hilen_window.h"
+#include <stddef.h>
+typedef struct HlFolderDialog HlFolderDialog;
+typedef HlFolderDialog* HlFolderHandle;
+HlFolderDialog* hl_window_folder_open(const char* title, const char* location);
+bool hl_window_folder_ready(HlFolderDialog* dialog);
+const char* hl_window_folder_path(HlFolderDialog* dialog);
+void hl_window_folder_release(HlFolderDialog* dialog);
+const char* hl_window_open_url(const char* url);
+const char* hl_window_open_sign_in_page(const char* url);
+bool hl_window_sign_in_page_dismissed(void);
+void hl_window_close_sign_in_page(void);
+bool hl_screen_acquire(void);
+void hl_screen_release(void);
+bool hl_screen_awake(void);
+void hl_screen_active(bool active);
+bool hl_window_wait_input(int32_t milliseconds);
+bool hl_window_system_dark(void);
+void hl_window_wake(void);
+int64_t hl_window_thread(void);
+typedef void* HlEvents;
+HlEvents hl_events_new(HlWindow window);
+bool hl_events_cover(HlEvents handle, int32_t x, int32_t y, int32_t width, int32_t height);
+bool hl_events_icon(HlEvents handle, const uint8_t* png, size_t count);
+bool hl_events_edit(HlEvents handle, bool enabled, int32_t x, int32_t y, int32_t height);
+void hl_events_drop(HlEvents handle);
+int32_t hl_events_next(HlEvents handle);
+float hl_events_coord(HlEvents events, bool y);
+double hl_events_scroll_time(HlEvents handle);
+bool hl_events_modifier(HlEvents handle, int32_t key);
+const char* hl_events_key(HlEvents handle, bool physical);
+const char* hl_events_file(HlEvents handle);
+const char* hl_events_pick(HlEvents handle);
+const char* hl_events_problem(void);
+bool hl_events_set_title(HlEvents handle, const char* title);
+const char* hl_events_title(HlEvents handle);
+bool hl_events_cursor(HlEvents handle, int32_t icon);
+bool hl_events_mouse(HlEvents handle, bool captured, bool hidden);
+float hl_events_motion(HlEvents events, bool y);
+bool hl_window_resize_preview(HlWindow handle, bool enabled);
+const char* hl_preview_error(void);
+bool hl_preview_probe(int32_t x, int32_t y, int32_t color);
+bool hl_preview(const uint8_t* pixels, size_t count_bytes, int32_t pw, int32_t ph, const char* test, int32_t w, int32_t h, float x, float y, bool pause);
+bool hl_defer_failure(void);

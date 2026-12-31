@@ -1,0 +1,127 @@
+import C "hilen_window" <input.h> <hilen_window_shortcuts.h> {
+    EventsHandle = HlEvents
+    hl_events_new(window: WindowHandle) -> EventsHandle?
+    hl_events_cover(handle: EventsHandle, x: I32, y: I32, width: I32, height: I32) -> Bool
+    hl_events_icon(handle: EventsHandle, png: [U8]) -> Bool
+    hl_events_drop EventsHandle
+    hl_events_edit(handle: EventsHandle, enabled: Bool, x: I32, y: I32, height: I32) -> Bool
+    hl_events_set_title(handle: EventsHandle, title: Text) -> Bool
+    hl_events_title(handle: EventsHandle) -> CText
+    hl_events_cursor(handle: EventsHandle, icon: I32) -> Bool
+    hl_events_mouse(handle: EventsHandle, captured: Bool, hidden: Bool) -> Bool
+    hl_events_motion(events: EventsHandle, y: Bool) -> F32
+    hl_events_next EventsHandle -> I32
+    hl_events_coord(events: EventsHandle, y: Bool) -> F32
+    hl_events_scroll_time EventsHandle -> F64
+    hl_events_modifier(events: EventsHandle, key: I32) -> Bool
+    hl_events_file(handle: EventsHandle) -> CText
+    hl_events_pick(handle: EventsHandle) -> CText
+    hl_events_problem -> CText
+    hl_events_key(events: EventsHandle, physical: Bool) -> CText
+    hl_window_thread -> I64
+    hl_window_wake()
+    hl_screen_acquire -> Bool
+    hl_screen_release()
+    hl_screen_awake -> Bool
+    hl_screen_active(active: Bool)
+    DialogHandle = HlFolderHandle
+    hl_window_folder_open(title: Text, location: Text) -> DialogHandle?
+    hl_window_folder_ready DialogHandle -> Bool
+    hl_window_folder_path DialogHandle -> CText
+    hl_window_folder_release DialogHandle
+    hl_window_open_url Text -> CText
+    hl_window_open_sign_in_page Text -> CText
+    hl_window_sign_in_page_dismissed -> Bool
+    hl_window_close_sign_in_page()
+    hl_window_resize_preview(handle: WindowHandle, enabled: Bool) -> Bool
+    hl_window_wait_input(milliseconds: I32) -> Bool
+    hl_window_system_dark -> Bool
+    hl_window_route_close_shortcut()
+}
+
+events_new(window: WindowHandle) = hl_events_new(window)
+
+events_cover(handle: EventsHandle, x: I32, y: I32, width: I32, height: I32) = hl_events_cover(handle, x, y, width, height)
+
+events_icon(handle: EventsHandle, png: [U8]) = hl_events_icon(handle, png)
+
+events_drop(value: EventsHandle) { hl_events_drop(value) }
+
+events_edit(handle: EventsHandle, enabled: Bool, x: I32, y: I32, height: I32) = hl_events_edit(handle, enabled, x, y, height)
+
+events_set_title(handle: EventsHandle, title: Text) = hl_events_set_title(handle, title)
+
+events_title(handle: EventsHandle) = hl_events_title(handle)
+
+events_cursor(handle: EventsHandle, icon: I32) = hl_events_cursor(handle, icon)
+
+events_mouse(handle: EventsHandle, captured: Bool, hidden: Bool) = hl_events_mouse(handle, captured, hidden)
+
+events_motion(events: EventsHandle, y: Bool) = hl_events_motion(events, y)
+
+events_next(value: EventsHandle) = hl_events_next(value)
+
+events_coord(events: EventsHandle, y: Bool) = hl_events_coord(events, y)
+
+events_scroll_time(value: EventsHandle) = hl_events_scroll_time(value)
+
+events_modifier(events: EventsHandle, key: I32) = hl_events_modifier(events, key)
+
+events_file(handle: EventsHandle) = hl_events_file(handle)
+
+events_pick(handle: EventsHandle) = hl_events_pick(handle)
+
+events_problem = hl_events_problem
+
+events_key(events: EventsHandle, physical: Bool) = hl_events_key(events, physical)
+
+window_thread = hl_window_thread
+
+window_wake { hl_window_wake() }
+
+screen_acquire = hl_screen_acquire
+
+screen_release { hl_screen_release() }
+
+display_held = hl_screen_awake
+
+screen_active(active: Bool) { hl_screen_active(active) }
+
+window_folder_open(title: Text, location: Text) = hl_window_folder_open(title, location)
+
+window_folder_ready(value: DialogHandle) = hl_window_folder_ready(value)
+
+window_folder_path(value: DialogHandle) = hl_window_folder_path(value)
+
+window_folder_release(value: DialogHandle) { hl_window_folder_release(value) }
+
+window_open_url(value: Text) = hl_window_open_url(value)
+
+window_open_sign_in_page(value: Text) = hl_window_open_sign_in_page(value)
+
+window_sign_in_page_dismissed = hl_window_sign_in_page_dismissed
+
+window_close_sign_in_page { hl_window_close_sign_in_page() }
+
+window_resize_preview(handle: WindowHandle, enabled: Bool) = hl_window_resize_preview(handle, enabled)
+
+window_wait_input(milliseconds: I32) = hl_window_wait_input(milliseconds)
+
+window_system_dark = hl_window_system_dark
+
+window_route_close_shortcut { hl_window_route_close_shortcut() }
+
+import C "hilen_window" <input.h> {
+    hl_preview_error -> CText
+    hl_preview_probe(x: I32, y: I32, color: I32) -> Bool
+    hl_preview(pixels: [U8], pw: I32, ph: I32, title: Text, w: I32, h: I32, x: F32, y: F32, pause: Bool) -> Bool
+    hl_defer_failure -> Bool
+}
+
+preview_error = hl_preview_error
+
+preview_probe(x: I32, y: I32, color: I32) = hl_preview_probe(x, y, color)
+
+preview(pixels: [U8], pw: I32, ph: I32, title: Text, w: I32, h: I32, x: F32, y: F32, pause: Bool) = hl_preview(pixels, pw, ph, title, w, h, x, y, pause)
+
+defer_failure = hl_defer_failure

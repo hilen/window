@@ -55,11 +55,15 @@ cover(title: Text, x: I32, y: I32, width: I32, height: I32) -> Result<Window> = 
 
 Window {
     clone { hl_window_retain(handle) }
+
     drop { hl_window_drop(handle) }
 
     key -> Text = hl_window_key(handle)
+
     text -> Text = hl_window_text(handle)
+
     edit_start = hl_window_edit_start(handle)
+
     edit_length = hl_window_edit_length(handle)
 
     start_text_input -> Result {
@@ -84,22 +88,37 @@ Window {
     }
 
     control_released = hl_window_control_released(handle)
+
     tap_x = hl_window_pointer(handle, 0)
+
     tap_y = hl_window_pointer(handle, 1)
+
     width = hl_window_dimension(handle, 0)
+
     height = hl_window_dimension(handle, 1)
+
     pixel_width = hl_window_dimension(handle, 2)
+
     pixel_height = hl_window_dimension(handle, 3)
 
     scale = hl_window_scale(handle)
+
     safe_left = hl_window_safe_inset(handle, 0)
+
     safe_top = hl_window_safe_inset(handle, 1)
+
     safe_right = hl_window_safe_inset(handle, 2)
+
     safe_bottom = hl_window_safe_inset(handle, 3)
+
     suspended = hl_window_suspended(handle)
+
     touch_id = hl_window_touch_id(handle)
+
     touch_x = hl_window_touch(handle, 0)
+
     touch_y = hl_window_touch(handle, 1)
+
     touch_pressure = hl_window_touch(handle, 2)
 
     poll -> Event {

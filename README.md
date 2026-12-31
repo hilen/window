@@ -18,3 +18,7 @@ Run `make check` for the event tests on a simulated display. The
 [iPhone test](tests/iphone/scene.m) exercises Metal presentation, rotation,
 input and cleanup. The [touch test](tests/touch/main.hl) expects a tap
 followed by a press and release of the A key.
+
+The [input interface](input.hl) handles window events, pointer state,
+keyboard input, previews and display sleep requests. The [service test](tests/services/input.hl)
+checks event handling and window titles on a hidden window.

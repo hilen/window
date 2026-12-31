@@ -1,0 +1,12 @@
+test window_events {
+    screen = window.open("Input", 90, 60, false)?
+    events = window.events_new(screen.handle) else {
+        expect(false)
+        return
+    }
+    expect(window.events_set_title(events, "Updated"))
+    expect(window.events_title(events) == "Updated")
+    expect(window.events_edit(events, true, 1, 2, 10))
+    expect(window.events_edit(events, false, 1, 2, 10))
+    window.events_drop(events)
+}

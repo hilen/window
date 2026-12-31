@@ -6,7 +6,7 @@ STATIC_SDL = -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF \
     -DHAVE_POSIX_SPAWN=OFF -DHAVE_DLOPEN_IN_LIBC=OFF -DHAVE_DLOPEN_IN_LIBDL=OFF -DHAVE_PTHREAD_SETNAME_NP=OFF -DSDL_VULKAN=OFF \
     -DSDL_OPENGL=OFF -DSDL_OPENGLES=OFF -DSDL_GPU=OFF -DSDL_CAMERA=OFF -DSDL_HIDAPI=OFF
 LIB = target/package/libhilen_window.a
-PUBLIC_HEADERS = native/hilen_window.h native/hilen_window_shortcuts.h
+PUBLIC_HEADERS = native/input.h native/hilen_window.h native/hilen_window_shortcuts.h
 SYSTEM = $(shell uname -s)
 ifeq ($(SYSTEM),Linux)
 HEADERS = native/hilen_window_linux.h
@@ -29,7 +29,7 @@ DISPLAY_ARCHIVES = $(addprefix $(STATIC_DIR)/lib,$(addsuffix .a,$(DISPLAY_LIBS))
 LDLIBS += -pthread -lm
 endif
 ifeq ($(SYSTEM),Darwin)
-MACOS_OBJECTS = target/macos_shortcuts.o target/macos_cover.o
+MACOS_OBJECTS = target/preview.o target/events.o target/power.o target/macos_scroll.o target/macos_links.o target/macos_shortcuts.o target/macos_cover.o
 endif
 
 .PHONY: package check
@@ -117,3 +117,17 @@ iphone-test: package-ios
 ifeq ($(IOS_TARGET),ios-simulator)
 	codesign --force --sign - target/$(IOS_TARGET)/WindowTest.app
 endif
+
+target/events.o: native/events.c native/input.h native/macos_scroll.h target/$(SDL)/CMakeLists.txt
+	$(CC) $(CFLAGS) -std=c23 -Itarget/$(SDL)/include -c $< -o $@
+
+target/power.o: native/power.c native/input.h
+	mkdir -p $(@D)
+	$(CC) $(CFLAGS) -std=c23 -c $< -o $@
+
+target/macos_scroll.o target/macos_links.o: target/%.o: native/%.m native/macos_scroll.h
+	mkdir -p $(@D)
+	$(CC) $(CFLAGS) -fobjc-arc -c $< -o $@
+
+target/preview.o: native/preview.c native/input.h native/keyboard.h target/$(SDL)/CMakeLists.txt
+	$(CC) $(CFLAGS) -std=c23 -Itarget/$(SDL)/include -c $< -o $@

@@ -1,0 +1,5 @@
+[package]
+name = "services"
+
+[dependencies]
+window = { lib = "../../window.hllib" }
