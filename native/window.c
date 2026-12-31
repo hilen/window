@@ -312,7 +312,7 @@ bool hl_window_resize(HlWindow handle, int32_t width, int32_t height) {
 #else
     UI_RETURN(hl_window_resize(handle, width, height));
     WindowState *state = handle;
-    return SDL_SetWindowSize(state->window, width, height);
+    return SDL_SetWindowSize(state->window, width, height) && SDL_SyncWindow(state->window);
 #endif
 }
 

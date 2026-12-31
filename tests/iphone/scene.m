@@ -1,3 +1,4 @@
+#import <Metal/Metal.h>
 #import <UIKit/UIKit.h>
 #import <QuartzCore/CAMetalLayer.h>
 #include <SDL3/SDL.h>
@@ -70,6 +71,22 @@ static void cycle(UIWindow *console, bool first) {
                 layer.contentsScale, view.safeAreaInsets.top, view.safeAreaInsets.bottom);
     });
     if (first) {
+        id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+        layer.device = device;
+        id<CAMetalDrawable> frame = [layer nextDrawable];
+        assert(frame);
+        id<MTLCommandQueue> queue = [device newCommandQueue];
+        id<MTLCommandBuffer> commands = [queue commandBuffer];
+        MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+        pass.colorAttachments[0].texture = frame.texture;
+        pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+        pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        pass.colorAttachments[0].clearColor = MTLClearColorMake(0.1, 0.3, 0.6, 1);
+        [[commands renderCommandEncoderWithDescriptor:pass] endEncoding];
+        [commands presentDrawable:frame];
+        [commands commit];
+        [commands waitUntilCompleted];
+        assert(commands.status == MTLCommandBufferStatusCompleted);
         rotate(handle, console, true);
         rotate(handle, console, false);
         if (getenv("TEST_APP_SWITCH")) {

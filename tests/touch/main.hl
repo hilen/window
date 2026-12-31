@@ -1,0 +1,29 @@
+import std { thread time }
+
+main {
+    screen = window.open("Touch", 320, 240, true)?
+    start = now
+    down = false
+    up = false
+    tapped = false
+    pressed = false
+    while now - start < 15 {
+        event = screen.poll
+        if event == window.Event.TouchDown {
+            down = screen.touch_x > 0 and screen.touch_y > 0
+        } else if event == window.Event.TouchUp {
+            up = down
+        } else if event == window.Event.Tap {
+            tapped = up and screen.tap_x > 0 and screen.tap_y > 0
+        } else if event == window.Event.KeyDown {
+            pressed = screen.key == "A"
+        } else if event == window.Event.KeyUp and pressed and screen.key == "A" and tapped {
+            print("touch and keyboard")
+            return
+        } else if event == window.Event.Idle {
+            sleep(0.01).join
+        }
+    }
+    eprint("touch down {down}, up {up}, tap {tapped}, key down {pressed}")
+    exit(1)
+}
